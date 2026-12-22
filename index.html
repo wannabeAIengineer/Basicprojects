@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shopping List</title>
+<meta name="claude:search" content="A colourful shopping list app. Add, edit, tick off and remove grocery items with quantities and categories, and watch a progress bar fill as you shop.">
+<style>
+:root{color-scheme:light;--bg:#f7fbf8;--card:#fff;--ink:#14291f;--soft:#587066;--line:#d3e0d6;--brand:#0f6b45;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1c16;--card:#192a22;--ink:#e9f3ec;--soft:#9db5a8;--line:#2c4337;--brand:#4fd39a;--on:#08231a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1c16;--card:#192a22;--ink:#e9f3ec;--soft:#9db5a8;--line:#2c4337;--brand:#4fd39a;--on:#08231a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px "Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:0 14px 90px}
+input:not([type=checkbox]),select,button{min-height:48px}
+#clear{width:100%}
+#n{grid-column:1/-1}
+.primary{grid-column:1/-1}
+header{background:#d5f2e0;color:#14291f;border-radius:0 0 32px 32px;margin:0 -14px;padding:28px 20px 22px;text-align:center}
+header svg{width:64px;height:64px;padding:12px;background:#fff;border-radius:20px}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+#stats div{background:#fff;border-radius:18px;padding:12px}
+#stats b{display:block;font-size:2rem;font-weight:800}
+h1{display:flex;flex-direction:column;gap:8px;align-items:center;margin:0 0 14px;font-weight:800;font-size:2rem}
+#bar{height:14px;border-radius:9px;background:#fff;overflow:hidden;margin-bottom:8px}
+#fill{height:100%;width:0;background:#1d9a63;transition:width .35s}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+form{display:grid;grid-template-columns:90px 1fr;gap:8px;margin:16px 0}
+.primary{background:var(--brand);color:var(--on);border:0;font-weight:600}
+#filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+#filters button{border-radius:99px;padding:6px 14px}
+#filters [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:8px;border-left:8px solid var(--c)}
+li input[type=checkbox]{width:24px;height:24px;accent-color:var(--brand);flex:none}
+.name{flex:1;overflow-wrap:anywhere;font-weight:600}
+.name small{display:block;color:var(--soft);font-weight:400}
+li.done{opacity:.55}li.done .name{text-decoration:line-through}
+li button{border:0;padding:8px;min-width:44px}
+li.editing{display:grid;grid-template-columns:1fr 72px}
+#empty{text-align:center;color:var(--soft);padding:30px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:0;margin-bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;white-space:nowrap}
+[hidden]{display:none!important}
+:root[data-time][data-time=day]{color-scheme:light;--bg:#f2f2f3;--card:#fff;--ink:#1c1c1e;--soft:#636368;--line:#d5d5d9;--brand:#0f6b45;--on:#fff;--head:#fff;--tile:#ececee}
+:root[data-time][data-time=night]{color-scheme:dark;--bg:#000;--card:#1f1f22;--ink:#f2f2f3;--soft:#a5a5ab;--line:#3a3a3f;--brand:#4fd39a;--on:#08231a;--head:#2b2b2f;--tile:#161618}
+header{background:var(--head);color:var(--ink)}
+header svg,#stats div{background:var(--tile)}
+#bar{background:var(--line)}
+#reset{width:100%;margin-top:8px}
+li{color:var(--ink)}
+:root[data-time=day] li{color-scheme:dark;--card:#2c2c2e;--ink:#f5f5f5;--soft:#b9b9bf;--line:#55555a;--brand:#4fd39a;--on:#08231a}
+:root[data-time=night] li{color-scheme:light;--card:#f4f4f5;--ink:#1c1c1e;--soft:#59595f;--line:#c9c9ce;--brand:#0f6b45;--on:#fff}
+li{border:2px solid var(--c);border-left-width:10px;border-radius:20px;box-shadow:0 3px 8px #0002;transition:transform .2s,box-shadow .2s}
+li:active,li:focus-within{transform:scale(1.02);box-shadow:0 0 0 3px var(--c),0 8px 22px var(--c)}
+@media(hover:hover){li:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 0 0 2px var(--c),0 10px 24px var(--c)}li button{transition:transform .2s}li button:hover{transform:rotate(-10deg) scale(1.2)}}
+@media(prefers-reduced-motion:reduce){li,li button,li:hover,li:active,li:focus-within,li button:hover{transition:none;transform:none}}
+#net{text-align:center;margin:12px 0 0;padding:8px;border-radius:12px;background:#ffe39a;color:#3d2d00}
+@media(max-width:360px){main{padding:0 8px 90px}header{margin:0 -8px;padding:18px 12px}h1{font-size:1.6rem}li{gap:6px;padding:8px}li button{min-width:40px;padding:4px}#stats b{font-size:1.5rem}}
+@media(min-width:700px){main{max-width:560px}}
+</style>
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADx0lEQVR4nO3dTU7cQBSFURNlTwxZO8MsgDlrYAUZIKEoUqKmr1313utz5lGq7a9+gk3n6e3j/YB7/dg9AHoTEBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERCRnyv/spfnl+SPv/56PWsknKXTChT2xxU6BXRoqJ5mAR0aKqZfQIeGKmkZEHUIiEjXgOxiRXQNiCIERERARARE5Knmfzh34xnZ07HtrEBEigZkaemiaEB0ISAivQPy8+jt6gbkGNRC3YBoQUBE2gfkGLRX+4DYq+ijjC8WmFts/AeHFWiCl+eXXTNNQHNsaUhAo6xvSEDTLG6oekB+Hl1c9YAoTkBEBEREQEQaBOQc/S2LL1eDgKhs6VfcXWr8QlXzseCcFajm9V1s/SyaE9BsZadHj4DGb0999QiIW2yZZgJqoOz+dQwLqPKFnqpNQI5BNbUJ6GEV/6YbARGZFpBj0GLTAhqm+P519ArIObqgTgFRkIDqqr9/HSMDco5eaWBArNQsIOfov2y/IM0CehxdNmIBEZkZUJfpG9q+fx1TA+qu0QToF1CFaceXfgFRioDKafED6C9jA2p0jGhtbECs0TKgIqv3FXrtX0fTgKhDQEQmB9TuHN1u/zr6BlTqIj6yrgFRhICaqbb0Dg+o0TGo0VD/NDwgrtY4oGqL+QIFP/KcL9n8l6ZbQxeNVyAqEBARAbVR8AB0dA+o5jV9KL0DYjsB9VB2rRUQkfYBlZ2aJ6r8GdsHdNS+vrnin25CQEf5q3y3+p/r6e3jffcYzjTmwUX9dD5NC4jFhmxh7CIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiLyiL8Xtvc5ZbXxhCY/TP3/k/n1t63aeE4xM6DbX+pYc9uqjedEA89A33olaMH7Q9XGc65pAd1xAy69Z9XGc7ppAbHYqIDunrsXTfpq47nCqIBYb05A4aw9fdJXG89F5gTEFgIiIiAiAiIiICJzAgqfIp3+EKraeC4yJyC2GBXQ3bP2oulebTxXGBUQ600L6I65e+l0rzae000L6PjmDVhwt6qN51wz30j8VO0V0mrjOcXkgD5Ve4m92nhC8wPiUgPPQKwkICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAivwEOrd2bZrDXyQAAAABJRU5ErkJggg=="><link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADx0lEQVR4nO3dTU7cQBSFURNlTwxZO8MsgDlrYAUZIKEoUqKmr1313utz5lGq7a9+gk3n6e3j/YB7/dg9AHoTEBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERARAREREBEBEREQEQERERCRnyv/spfnl+SPv/56PWsknKXTChT2xxU6BXRoqJ5mAR0aKqZfQIeGKmkZEHUIiEjXgOxiRXQNiCIERERARARE5Knmfzh34xnZ07HtrEBEigZkaemiaEB0ISAivQPy8+jt6gbkGNRC3YBoQUBE2gfkGLRX+4DYq+ijjC8WmFts/AeHFWiCl+eXXTNNQHNsaUhAo6xvSEDTLG6oekB+Hl1c9YAoTkBEBEREQEQaBOQc/S2LL1eDgKhs6VfcXWr8QlXzseCcFajm9V1s/SyaE9BsZadHj4DGb0999QiIW2yZZgJqoOz+dQwLqPKFnqpNQI5BNbUJ6GEV/6YbARGZFpBj0GLTAhqm+P519ArIObqgTgFRkIDqqr9/HSMDco5eaWBArNQsIOfov2y/IM0CehxdNmIBEZkZUJfpG9q+fx1TA+qu0QToF1CFaceXfgFRioDKafED6C9jA2p0jGhtbECs0TKgIqv3FXrtX0fTgKhDQEQmB9TuHN1u/zr6BlTqIj6yrgFRhICaqbb0Dg+o0TGo0VD/NDwgrtY4oGqL+QIFP/KcL9n8l6ZbQxeNVyAqEBARAbVR8AB0dA+o5jV9KL0DYjsB9VB2rRUQkfYBlZ2aJ6r8GdsHdNS+vrnin25CQEf5q3y3+p/r6e3jffcYzjTmwUX9dD5NC4jFhmxh7CIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiLyiL8Xtvc5ZbXxhCY/TP3/k/n1t63aeE4xM6DbX+pYc9uqjedEA89A33olaMH7Q9XGc65pAd1xAy69Z9XGc7ppAbHYqIDunrsXTfpq47nCqIBYb05A4aw9fdJXG89F5gTEFgIiIiAiAiIiICJzAgqfIp3+EKraeC4yJyC2GBXQ3bP2oulebTxXGBUQ600L6I65e+l0rzae000L6PjmDVhwt6qN51wz30j8VO0V0mrjOcXkgD5Ve4m92nhC8wPiUgPPQKwkICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAiAiIiICICIiIgIgIiIiAivwEOrd2bZrDXyQAAAABJRU5ErkJggg==">
+</head>
+<body>
+<main>
+<header>
+<h1><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l2.5 12h11l2.5-8H6"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>Shopping List</h1>
+<div id="bar"><div id="fill"></div></div>
+<div id="count"></div>
+<div id="stats"><div><b id="left">0</b>to buy</div><div><b id="got">0</b>in basket</div></div>
+</header>
+<p id="net" role="status" hidden>You’re offline. Changes still save on this device.</p>
+<form id="add">
+<input id="n" placeholder="Add an item, like milk" aria-label="Item name" required maxlength="60">
+<input id="q" placeholder="Qty" aria-label="Quantity" maxlength="12">
+<select id="c" aria-label="Category"></select>
+<button class="primary">Add</button>
+</form>
+<div id="filters"></div>
+<ul id="list"></ul>
+<div id="empty"></div>
+<button id="clear">Remove ticked items</button>
+<button id="reset">Reset list</button>
+</main>
+<div id="toast" hidden>Removed <button id="undo">Undo</button></div>
+<script>
+const cats={Produce:['🥦','#3fae5a'],Dairy:['🧀','#f2b705'],Bakery:['🥖','#d9822b'],Meat:['🍗','#e05252'],Household:['🧽','#3b8fd9'],Other:['🛍️','#9b6ad6']};
+const $=id=>document.getElementById(id);
+let items=[],filter='All',editing=null,backup=null,timer;
+try{const s=JSON.parse(localStorage.getItem('list'));if(Array.isArray(s))items=s}catch(e){}
+const el=(tag,props={})=>Object.assign(document.createElement(tag),props);
+const options=sel=>{for(const k in cats)sel.add(new Option(cats[k][0]+' '+k,k))};
+options($('c'));
+function save(){try{localStorage.setItem('list',JSON.stringify(items))}catch(e){}render()}
+function remove(keep){backup=items;items=items.filter(keep);save();$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,5000)}
+function row(it){
+ const li=el('li',{className:it.done?'done':''});li.style.setProperty('--c',cats[it.c][1]);
+ if(editing===it.id){
+  li.className='editing';
+  const n=el('input',{value:it.n,maxLength:60,ariaLabel:'Item name'}),q=el('input',{value:it.q,maxLength:12,ariaLabel:'Quantity'}),c=el('select',{ariaLabel:'Category'});
+  options(c);c.value=it.c;
+  const ok=el('button',{textContent:'Save',className:'primary',onclick(){if(!n.value.trim())return n.focus();Object.assign(it,{n:n.value.trim(),q:q.value.trim(),c:c.value});editing=null;save()}});
+  n.onkeydown=q.onkeydown=e=>{if(e.key==='Enter')ok.click()};
+  li.append(n,q,c,ok);return li;
+ }
+ const box=el('input',{type:'checkbox',checked:it.done,ariaLabel:'Got '+it.n,onchange(){it.done=box.checked;save()}});
+ const name=el('span',{className:'name',textContent:it.n});
+ name.append(el('small',{textContent:cats[it.c][0]+' '+it.c+(it.q?', '+it.q:'')}));
+ li.append(box,name,el('button',{textContent:'✏️',ariaLabel:'Edit '+it.n,onclick(){editing=it.id;render()}}),el('button',{textContent:'🗑️',ariaLabel:'Remove '+it.n,onclick(){remove(x=>x!==it)}}));
+ return li;
+}
+function render(){
+ const done=items.filter(i=>i.done).length;
+ $('got').textContent=done;$('left').textContent=items.length-done;
+ $('fill').style.width=(items.length?done/items.length*100:0)+'%';
+ $('count').textContent=!items.length?'Your list is empty':done===items.length?'All done! 🎉':done+' of '+items.length+' in the basket';
+ const used=['All',...Object.keys(cats).filter(k=>items.some(i=>i.c===k))];
+ if(!used.includes(filter))filter='All';
+ $('filters').replaceChildren(...used.map(k=>el('button',{textContent:k,ariaPressed:String(k===filter),onclick(){filter=k;render()}})));
+ $('list').replaceChildren(...items.filter(i=>filter==='All'||i.c===filter).sort((a,b)=>a.done-b.done).map(row));
+ $('empty').textContent=items.length?'':'Add your first item above.';
+ $('clear').hidden=!done;
+ $('reset').hidden=!items.length;
+}
+$('add').onsubmit=e=>{e.preventDefault();const n=$('n').value.trim();if(!n)return;items.unshift({id:Date.now(),n,q:$('q').value.trim(),c:$('c').value,done:false});filter='All';$('n').value=$('q').value='';$('n').focus();save()};
+$('clear').onclick=()=>remove(i=>!i.done);
+$('undo').onclick=()=>{const have=new Set(items.map(i=>i.id));items=items.concat(backup.filter(i=>!have.has(i.id)));$('toast').hidden=true;save()};
+$('reset').onclick=()=>{editing=null;filter='All';remove(()=>false)};
+function tone(){const h=new Date().getHours();document.documentElement.dataset.time=h>=6&&h<18?'day':'night'}
+tone();setInterval(tone,60000);document.addEventListener('visibilitychange',tone);
+function net(){$('net').hidden=navigator.onLine}
+addEventListener('online',net);addEventListener('offline',net);net();
+render();
+</script>
+</body>
+</html>
